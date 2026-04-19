@@ -30,6 +30,7 @@ span {
 <p>LR2ID <input id="lr2id" type="text"> <button id="copy">Copy</button></p>
 <p><input id="XMLFile" type="file"></p>
 </div>
+<div style="padding-top:8px;"><select id="cacheKeySelect" style="display:none; width: 100px;"></select></div>
 <p id="level"></p>
 <p><input id="noplay" type="checkbox"> Include NOPLAY</p>
 <table class="graph">
@@ -46,14 +47,11 @@ span {
 </table>
 <table id="recommend"></table>
 <script src="sql.js"></script>
+<script src="loader.js"></script>
+<script src="storage.js"></script>
+<script src="fileUploader.js"></script>
 <script>
 'use strict';
-methodXML.style.display = 'none';
-isDB.onchange = isXML.onchange = () => {
-  methodDB.style.display = isDB.checked ? '' : 'none';
-  methodXML.style.display = isXML.checked ? '' : 'none';
-};
-copy.onclick = () => navigator.clipboard.writeText(`http://www.dream-pro.info/~lavalse/LR2IR/2/getplayerxml.cgi?id=${lr2id.value}`);
 const $ = document;
 const color = ['#afa', '#ff5', '#faa', '#5ff'];
 const LAMP = ['', 'EASY', 'NORMAL', 'HARD', 'FULLCOMBO'];
@@ -183,41 +181,9 @@ const agg = async (cd) => {
   }
 };
 noplay.onchange = draw;
-dbFile.onchange = () => {
-  dbFile.disabled = true;
-  const f = dbFile.files[0];
-  const r = new FileReader();
-  r.onload = async () => {
-    const SQL = await initSqlJs();
-    const db = new SQL.Database(new Uint8Array(r.result));
-    await agg(Object.fromEntries(db.exec(`SELECT hash, clear FROM score`)[0].values));
-    dbFile.disabled = false;
-  };
-  r.readAsArrayBuffer(f);
-};
-XMLFile.onchange = () => {
-  XMLFile.disabled = true;
-  const f = XMLFile.files[0];
-  const r = new FileReader();
-  r.onload = async () => {
-    let t = r.result;
-    t = t.substring(t.indexOf('<scorelist>'), t.indexOf('</scorelist>') + 12);
-    try {
-      const cd = {};
-      for (const score of new DOMParser().parseFromString(t, 'text/xml').children[0].children) {
-        const hash = score.querySelector('hash').textContent;
-        const clear = +score.querySelector('clear').textContent;
-        cd[hash] = clear;
-      }
-      await agg(cd);
-    } catch(err) {
-      alert('Error');
-      console.log(err);
-    }
-    XMLFile.disabled = false;
-  };
-  r.readAsText(f);
-};
+window.initFileUploaderUI(async (cd) => {
+  await agg(cd);
+});
 </script>
 </body>
 </html>
